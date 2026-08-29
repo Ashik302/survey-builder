@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   createQuestion,
@@ -12,12 +16,19 @@ import {
 } from "./survey-api";
 
 import type { SurveyDetailsForm } from "@/schema/admin/survey-schema";
-
 import type { QuestionType } from "./survey-types";
 
 export const useCreateSurveyMutation = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (data: SurveyDetailsForm) => createSurvey(data),
+    mutationFn: (data: SurveyDetailsForm) =>
+      createSurvey(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["surveys", "my"],
+      });
+    },
   });
 };
 
@@ -37,6 +48,8 @@ export const useMySurveysQuery = () => {
 };
 
 export const useCreateQuestionMutation = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (data: {
       surveyId: string;
@@ -44,10 +57,15 @@ export const useCreateQuestionMutation = () => {
       label: string;
       position: number;
       required: boolean;
-      clientId:string;
+      clientId: string;
       options?: unknown;
       condition?: unknown;
     }) => createQuestion(data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["survey", variables.surveyId],
+      });
+    },
   });
 };
 
@@ -56,7 +74,6 @@ export const useDeleteSurveyMutation = () => {
 
   return useMutation({
     mutationFn: (id: string) => deleteSurvey(id),
-
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["surveys", "my"],
@@ -70,7 +87,6 @@ export const useDeleteQuestionMutation = () => {
 
   return useMutation({
     mutationFn: (id: number) => deleteQuestion(id),
-
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["survey"],
@@ -80,11 +96,18 @@ export const useDeleteQuestionMutation = () => {
 };
 
 export const useSubmitResponse = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (data: {
       surveyId: string;
       answers: unknown;
     }) => submitResponse(data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["survey-analytics", variables.surveyId],
+      });
+    },
   });
 };
 
