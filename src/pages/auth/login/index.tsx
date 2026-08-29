@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,14 +22,17 @@ import {
 } from "@/components/ui/form";
 
 import { Input } from "@/components/ui/input";
-import { loginSchema, type LoginFormValues } from "@/schema/auth/auth-schema";
-import { useLoginMutation } from "@/features/auth/auth-hooks";
-import { useEffect } from "react";
+import {
+  loginSchema,
+  type LoginFormValues,
+} from "@/schema/auth/auth-schema";
 
+import { useLoginMutation } from "@/features/auth/auth-hooks";
 
 const Login = () => {
+  const navigate = useNavigate();
   const loginUser = useLoginMutation();
-  const nav = useNavigate();
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -38,26 +42,34 @@ const Login = () => {
   });
 
   const onSubmit = (values: LoginFormValues) => {
-    console.log("Login submitted:", values);
     loginUser.mutate(values, {
       onSuccess: (data) => {
-        console.log("Login successful:", data);
-        localStorage.setItem("access_token", data?.token)
-        nav('/admin')
-      },
-      onError: () => {
-        alert("Unable to login user")
-      }
-    });
-  }
+        localStorage.setItem(
+          "access_token",
+          data?.token,
+        );
 
-  const navigate = useNavigate();
+        navigate("/admin");
+      },
+
+      onError: () => {
+        form.setError("root", {
+          type: "manual",
+          message:
+            "Unable to sign in. Please check your email and password and try again.",
+        });
+      },
+    });
+  };
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
+    const token =
+      localStorage.getItem("access_token");
 
     if (token) {
-      navigate("/admin", { replace: true });
+      navigate("/admin", {
+        replace: true,
+      });
     }
   }, [navigate]);
 
@@ -81,6 +93,15 @@ const Login = () => {
                 onSubmit={form.handleSubmit(onSubmit)}
                 className="space-y-5"
               >
+                {form.formState.errors.root && (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+                    {
+                      form.formState.errors.root
+                        .message
+                    }
+                  </div>
+                )}
+
                 <FormField
                   control={form.control}
                   name="email"
@@ -106,7 +127,9 @@ const Login = () => {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel>
+                        Password
+                      </FormLabel>
 
                       <FormControl>
                         <Input
@@ -123,10 +146,10 @@ const Login = () => {
 
                 <Button
                   type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-700 rounded-sm text-white"
-                  disabled={form.formState.isSubmitting}
+                  className="w-full rounded-sm bg-blue-600 text-white hover:bg-blue-700"
+                  disabled={loginUser.isPending}
                 >
-                  {form.formState.isSubmitting
+                  {loginUser.isPending
                     ? "Signing in..."
                     : "Sign in"}
                 </Button>
