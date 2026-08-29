@@ -61,9 +61,6 @@ const QuestionForm = ({ questions, surveyId }: QuestionFormProps) => {
     return initial;
   });
 
-  // NOTE: questionsSchema still allows an optional `condition` per question,
-  // but we never write into that RHF field anymore — conditions live only
-  // in `conditions` state and get merged in at submit time.
   const normalizedQuestions = questions.map((question) => ({
     ...question,
     condition: undefined,
@@ -145,8 +142,6 @@ const QuestionForm = ({ questions, surveyId }: QuestionFormProps) => {
       }
     }
 
-    // Clean up any stored condition for this question, and any conditions
-    // elsewhere that pointed at it.
     setConditions((prev) => {
       const next = { ...prev };
       delete next[question.clientId];
@@ -215,7 +210,7 @@ const QuestionForm = ({ questions, surveyId }: QuestionFormProps) => {
       );
 
       toast.success("Questions saved successfully");
-      navigate("/admin/");
+      navigate(`/admin/surveys/${surveyId}/analytics`);
     } catch (error) {
       console.error("Failed to save questions:", error);
       toast.error("Failed to save questions. Please try again.");
